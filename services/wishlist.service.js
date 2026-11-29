@@ -167,8 +167,8 @@ const getUserWishlistService = async (query, userId) => {
     .populate([
       {
         path: "product",
-        select:
-          "name price priceAfterDiscount sold productCover ratingsAverage ratingsQuantity isFeatured isActive tags",
+        // select:
+        //   "name price priceAfterDiscount sold productCover ratingsAverage ratingsQuantity isFeatured isActive tags",
         populate: [
           { path: "category", select: "name" },
           { path: "subcategories", select: "name" },

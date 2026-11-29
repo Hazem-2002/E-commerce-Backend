@@ -33,11 +33,11 @@ wishlistSchema.virtual("products", {
 wishlistSchema.methods.getWishlistProducts = async function () {
   const wishlist = await this.populate({
     path: "products",
-    select: "product -wishlist -_id",
+    // select: "product -wishlist -_id",
     populate: {
       path: "product",
-      select:
-        "name price priceAfterDiscount sold productCover ratingsAverage ratingsQuantity isFeatured",
+      // select:
+      //   "name price priceAfterDiscount sold productCover ratingsAverage ratingsQuantity isFeatured",
     },
   });
 
