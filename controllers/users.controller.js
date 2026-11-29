@@ -11,7 +11,10 @@ const {
   deleteUserService,
 } = require("../services/users.service");
 
-const { getUserWishlistService } = require("../services/wishlist.service");
+const {
+  getUserWishlistService,
+  deleteUserWishlistService,
+} = require("../services/wishlist.service");
 
 const { getUserOrdersService } = require("../services/order.service");
 
@@ -183,6 +186,18 @@ const deleteUser = AsyncWrapper(async (req, res, next) => {
   });
 });
 
+const deleteUserWishlist = AsyncWrapper(async (req, res, next) => {
+  const { userId } = req.params;
+
+  const { wishlist, message } = await deleteUserWishlistService(userId);
+
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    message,
+    data: { wishlist },
+  });
+});
+
 const deleteMe = AsyncWrapper(async (req, res, next) => {
   const user = await deleteUserService(req.user._id, req.user);
 
@@ -190,6 +205,16 @@ const deleteMe = AsyncWrapper(async (req, res, next) => {
     status: httpStatusText.SUCCESS,
     message: "User deleted successfully",
     data: { user },
+  });
+});
+
+const deleteMyWishlist = AsyncWrapper(async (req, res, next) => {
+  const { wishlist, message } = await deleteUserWishlistService(req.user._id);
+
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    message,
+    data: { wishlist },
   });
 });
 
@@ -206,5 +231,7 @@ module.exports = {
   updateUser,
   updateMe,
   deleteUser,
+  deleteUserWishlist,
   deleteMe,
+  deleteMyWishlist,
 };

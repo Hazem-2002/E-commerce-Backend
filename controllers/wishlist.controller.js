@@ -5,6 +5,7 @@ const {
   getWishlistsService,
   toggleWishlistService,
   AddToWishlistService,
+  addWishlistItemsToCartService,
   deleteFromWishlistService,
 } = require("../services/wishlist.service");
 
@@ -44,6 +45,16 @@ const addToWishlist = asyncWrapper(async (req, res, next) => {
   });
 });
 
+const addWishlistItemsToCart = asyncWrapper(async (req, res) => {
+  const cartItems = await addWishlistItemsToCartService(req.user._id);
+
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    message: "Wishlist items added to cart successfully",
+    data: { cartItems },
+  });
+});
+
 const removeFromWishlist = asyncWrapper(async (req, res, next) => {
   const { productId } = req.params;
   const userId = req.user._id;
@@ -64,5 +75,6 @@ module.exports = {
   getWishlists,
   toggleWishlist,
   addToWishlist,
+  addWishlistItemsToCart,
   removeFromWishlist,
 };

@@ -8,6 +8,7 @@ const {
   getWishlists,
   toggleWishlist,
   addToWishlist,
+  addWishlistItemsToCart,
   removeFromWishlist,
 } = require("../controllers/wishlist.controller");
 
@@ -58,5 +59,8 @@ router
     validate,
     removeFromWishlist,
   );
+
+router.route("/add-all-to-cart")
+  .post(authenticate, doubleCsrfProtection, addWishlistItemsToCart);
 
 module.exports = router;

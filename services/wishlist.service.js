@@ -2,6 +2,8 @@ const WishListModel = require("../models/wishlist.model");
 const WishlistItemModel = require("../models/wishlistItem.model");
 const ProductModel = require("../models/product.model");
 
+const { addToCartService } = require("./cart.service");
+
 const ApiFeatures = require("../utils/apiFeatures");
 const ApiError = require("../utils/apiError");
 
@@ -123,6 +125,102 @@ const AddToWishlistService = async (userId, productId) => {
   }
 };
 
+// const addWishlistItemsToCartService = async (userId) => {
+//   let wishlist = await WishListModel.findOne({ user: userId });
+
+//   if (!wishlist) {
+//     wishlist = await WishListModel.create({
+//       user: userId,
+//     });
+//   }
+
+//   const productIds = await WishlistItemModel.find({
+//     wishlist: wishlist._id,
+//   }).distinct("product");
+
+//   if (!productIds.length) {
+//     return [];
+//   }
+
+//   const products = await ProductModel.find({ _id: { $in: productIds } });
+
+//   const addedItems = [];
+
+//   for (const product of products) {
+//     const variant = product.variants?.length
+//       ? product.variants.reduce((max, current) =>
+//           current.quantity > max.quantity ? current : max,
+//         )
+//       : null;
+
+//     const cartItem = await addToCartService({
+//       userId,
+//       productId: product._id,
+//       variants: variant
+//         ? [
+//             {
+//               variantId: variant._id.toString(),
+//               quantity: 1,
+//             },
+//           ]
+//         : [],
+//       quantity: 1,
+//     });
+
+//     addedItems.push(cartItem);
+//   }
+
+//   return addedItems;
+// };
+
+const addWishlistItemsToCartService = async (userId) => {
+  let wishlist = await WishListModel.findOne({ user: userId });
+
+  if (!wishlist) {
+    wishlist = await WishListModel.create({
+      user: userId,
+    });
+  }
+
+  const productIds = await WishlistItemModel.find({
+    wishlist: wishlist._id,
+  }).distinct("product");
+
+  if (!productIds.length) {
+    return [];
+  }
+
+  const products = await ProductModel.find({
+    _id: { $in: productIds },
+  });
+
+  const addedItems = await Promise.all(
+    products.map((product) => {
+      const variant = product.variants?.length
+        ? product.variants.reduce((max, current) =>
+            current.quantity > max.quantity ? current : max,
+          )
+        : null;
+
+      return addToCartService({
+        userId,
+        productId: product._id,
+        variants: variant
+          ? [
+              {
+                variantId: variant._id.toString(),
+                quantity: 1,
+              },
+            ]
+          : [],
+        quantity: 1,
+      });
+    }),
+  );
+
+  return addedItems;
+};
+
 const deleteFromWishlistService = async (userId, productId) => {
   const existingProduct = await ProductModel.exists({ _id: productId });
 
@@ -154,6 +252,26 @@ const deleteFromWishlistService = async (userId, productId) => {
       wishlist: await wishlist.getWishlistProducts(),
     };
   }
+};
+
+const deleteUserWishlistService = async (userId) => {
+  let wishlist = await WishListModel.findOne({ user: userId });
+
+  if (!wishlist) {
+    wishlist = await WishListModel.create({ user: userId });
+  }
+
+  const result = await WishlistItemModel.deleteMany({
+    wishlist: wishlist._id,
+  });
+
+  return {
+    message:
+      result.deletedCount > 0
+        ? "Wishlist cleared successfully."
+        : "Wishlist is already empty.",
+    wishlist: [],
+  };
 };
 
 const getUserWishlistService = async (query, userId) => {
@@ -201,6 +319,8 @@ module.exports = {
   getWishlistsService,
   toggleWishlistService,
   AddToWishlistService,
+  addWishlistItemsToCartService,
   deleteFromWishlistService,
   getUserWishlistService,
+  deleteUserWishlistService,
 };

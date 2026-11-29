@@ -19,13 +19,16 @@ const {
   updateUser,
   updateMe,
   deleteUser,
+  deleteUserWishlist,
   deleteMe,
+  deleteMyWishlist,
 } = require("../controllers/users.controller");
 
 const {
   getUserByIdValidator,
   getUserReviewsValidator,
   getUserWishlistValidator,
+  deleteUserWishlistValidator,
   getUserOrdersValidator,
   updateUserValidator,
   updateMeValidator,
@@ -53,13 +56,12 @@ router
   )
   .delete(authenticate, doubleCsrfProtection, deleteMe);
 
-router
-  .route("/me/reviews")
-  .get(authenticate, getMyReviews);
+router.route("/me/reviews").get(authenticate, getMyReviews);
 
 router
   .route("/me/wishlist")
-  .get(authenticate, getMyWishlist);
+  .get(authenticate, getMyWishlist)
+  .delete(authenticate, deleteMyWishlist);
 
 router.route("/me/orders").get(authenticate, getMyOrders);
 
@@ -102,6 +104,13 @@ router
     getUserWishlistValidator,
     validate,
     getUserWishlist,
+  )
+  .delete(
+    authenticate,
+    authorize("super-admin", "admin"),
+    deleteUserWishlistValidator,
+    validate,
+    deleteUserWishlist,
   );
 
 router
