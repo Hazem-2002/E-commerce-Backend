@@ -14,6 +14,7 @@ const validate = require("../middlewares/validators/validate");
 
 const {
   addToCart,
+  addWishlistItemsToCart,
   getCartItems,
   updateCartItem,
   removeFromCart,
@@ -27,6 +28,8 @@ const router = express.Router();
 router.use(authenticate, doubleCsrfProtection);
 
 router.route("/add").post(addToCartValidators, validate, addToCart);
+
+router.route("/add-wishlist-items-to-cart").post(addWishlistItemsToCart);
 
 router.route("/my-cart").get(getCartItems);
 

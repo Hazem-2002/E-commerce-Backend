@@ -3,6 +3,7 @@ const asyncWrapper = require("../utils/asyncWrapper");
 
 const {
   addToCartService,
+  addWishlistItemsToCartService,
   getCartItemsService,
   updateCartItemService,
   removeFromCartService,
@@ -25,6 +26,18 @@ const addToCart = asyncWrapper(async (req, res) => {
     status: httpStatusText.SUCCESS,
     message: "Product added to cart successfully",
     data: { cartItem },
+  });
+});
+
+const addWishlistItemsToCart = asyncWrapper(async (req, res) => {
+  const { addedItems, failedItems } = await addWishlistItemsToCartService(
+    req.user._id,
+  );
+
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    message: "Wishlist items added to cart successfully",
+    data: { cartItems: addedItems, failedItems },
   });
 });
 
@@ -109,6 +122,7 @@ const removeCoupon = asyncWrapper(async (req, res) => {
 
 module.exports = {
   addToCart,
+  addWishlistItemsToCart,
   getCartItems,
   updateCartItem,
   removeFromCart,

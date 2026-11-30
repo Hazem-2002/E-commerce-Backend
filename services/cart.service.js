@@ -2,6 +2,8 @@ const CartModel = require("../models/cart.model");
 const CartItemModel = require("../models/cartItem.model");
 const ProductModel = require("../models/product.model");
 const CouponModel = require("../models/coupon.model");
+const WishListModel = require("../models/wishlist.model");
+const WishlistItemModel = require("../models/wishlistItem.model");
 
 const ApiFeatures = require("../utils/apiFeatures");
 const ApiError = require("../utils/apiError");
@@ -97,6 +99,169 @@ const addToCartService = async ({
   });
 
   return cartItem;
+};
+
+// const addWishlistItemsToCartService = async (userId) => {
+//   let wishlist = await WishListModel.findOne({ user: userId });
+
+//   if (!wishlist) {
+//     wishlist = await WishListModel.create({
+//       user: userId,
+//     });
+//   }
+
+//   const productIds = await WishlistItemModel.find({
+//     wishlist: wishlist._id,
+//   }).distinct("product");
+
+//   if (!productIds.length) {
+//     return [];
+//   }
+
+//   const products = await ProductModel.find({ _id: { $in: productIds } });
+
+//   const addedItems = [];
+
+//   for (const product of products) {
+//     const variant = product.variants?.length
+//       ? product.variants.reduce((max, current) =>
+//           current.quantity > max.quantity ? current : max,
+//         )
+//       : null;
+
+//     const cartItem = await addToCartService({
+//       userId,
+//       productId: product._id,
+//       variants: variant
+//         ? [
+//             {
+//               variantId: variant._id.toString(),
+//               quantity: 1,
+//             },
+//           ]
+//         : [],
+//       quantity: 1,
+//     });
+
+//     addedItems.push(cartItem);
+//   }
+
+//   return addedItems;
+// };
+
+const addWishlistItemsToCartService = async (userId) => {
+  const [wishlist, cart] = await Promise.all([
+    WishListModel.findOne({ user: userId }),
+    CartModel.findOne({ user: userId }),
+  ]);
+
+  if (!wishlist) {
+    return {
+      addedItems: [],
+      failedItems: [],
+    };
+  }
+
+  const [productIds, cartProducts] = await Promise.all([
+    WishlistItemModel.find({
+      wishlist: wishlist._id,
+    }).distinct("product"),
+
+    CartItemModel.find({
+      cart: cart?._id,
+    })
+      .select("product quantity variants")
+      .lean(),
+  ]);
+
+  if (!productIds.length) {
+    return {
+      addedItems: [],
+      failedItems: [],
+    };
+  }
+
+  const products = await ProductModel.find({
+    _id: { $in: productIds },
+  });
+
+  const results = await Promise.allSettled(
+    products.map(async (product) => {
+      const isProductInCart = cartProducts.findIndex(
+        (cartItem) => cartItem.product.toString() === product._id.toString(),
+      );
+
+      const hasVariants = product.variants?.length > 0;
+
+      let variant = null;
+
+      if (hasVariants) {
+        const cartItemVariants =
+          isProductInCart === -1
+            ? []
+            : cartProducts[isProductInCart].variants || [];
+
+        const availableVariants = product.variants
+          .map((item) => {
+            const cartQuantity =
+              cartItemVariants.find(
+                (cartVariant) =>
+                  cartVariant.variantId.toString() === item._id.toString(),
+              )?.quantity || 0;
+
+            return {
+              ...item.toObject(),
+              availableQuantity: item.quantity - cartQuantity,
+            };
+          })
+          .filter((item) => item.availableQuantity > 0);
+
+        variant = availableVariants.length
+          ? availableVariants.reduce((max, current) =>
+              current.availableQuantity > max.availableQuantity ? current : max,
+            )
+          : null;
+
+        if (!variant) {
+          throw new Error("No available variants in stock");
+        }
+      }
+
+      return addToCartService({
+        userId,
+        productId: product._id,
+        variants: variant
+          ? [
+              {
+                variantId: variant._id.toString(),
+                quantity: 1,
+              },
+            ]
+          : [],
+        quantity: 1,
+      });
+    }),
+  );
+
+  const addedItems = [];
+  const failedItems = [];
+
+  results.forEach((result, index) => {
+    if (result.status === "fulfilled") {
+      addedItems.push(result.value);
+    } else {
+      failedItems.push({
+        productId: products[index]._id,
+        name: products[index].name,
+        message: result.reason?.message || "Failed to add product",
+      });
+    }
+  });
+
+  return {
+    addedItems,
+    failedItems,
+  };
 };
 
 const getCartItemsService = async (query, userId) => {
@@ -937,6 +1102,7 @@ const recalculateCart = async (cart) => {
 
 module.exports = {
   addToCartService,
+  addWishlistItemsToCartService,
   getCartItemsService,
   updateCartItemService,
   removeFromCartService,
