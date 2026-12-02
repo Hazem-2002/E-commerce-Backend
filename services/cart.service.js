@@ -90,12 +90,8 @@ const addToCartService = async ({
 
   await cartItem.populate({
     path: "product",
-    select: "-productImages -variants",
-    populate: [
-      { path: "category", select: "name" },
-      { path: "subcategories", select: "name" },
-      { path: "brand", select: "name" },
-    ],
+    select:
+      "_id name price priceAfterDiscount sku productCover stock createdAt variants",
   });
 
   return cartItem;
@@ -265,12 +261,8 @@ const getCartItemsService = async (query, userId) => {
     .populate([
       {
         path: "product",
-        select: "-productImages -variants",
-        populate: [
-          { path: "category", select: "name" },
-          { path: "subcategories", select: "name" },
-          { path: "brand", select: "name" },
-        ],
+        select:
+          "_id name price priceAfterDiscount sku productCover stock createdAt variants",
       },
     ]);
 
@@ -371,12 +363,8 @@ const updateCartItemService = async (
   if (cartItem.quantity > 0) {
     await cartItem.populate({
       path: "product",
-      select: "-productImages -variants",
-      populate: [
-        { path: "category", select: "name" },
-        { path: "subcategories", select: "name" },
-        { path: "brand", select: "name" },
-      ],
+      select:
+        "_id name price priceAfterDiscount sku productCover stock createdAt variants",
     });
 
     return cartItem;
@@ -453,12 +441,8 @@ const removeFromCartService = async (userId, productId, variantId) => {
   if (cartItem.quantity > 0) {
     await cartItem.populate({
       path: "product",
-      select: "-productImages -variants",
-      populate: [
-        { path: "category", select: "name" },
-        { path: "subcategories", select: "name" },
-        { path: "brand", select: "name" },
-      ],
+      select:
+        "_id name price priceAfterDiscount sku productCover stock createdAt variants",
     });
     return cartItem;
   }
