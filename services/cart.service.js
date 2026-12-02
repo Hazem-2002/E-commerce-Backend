@@ -101,53 +101,29 @@ const addToCartService = async ({
   return cartItem;
 };
 
-// const addWishlistItemsToCartService = async (userId) => {
-//   let wishlist = await WishListModel.findOne({ user: userId });
+let cartQueue = Promise.resolve();
 
-//   if (!wishlist) {
-//     wishlist = await WishListModel.create({
-//       user: userId,
-//     });
-//   }
+const queueAddWishlistToCart = ({ userId, product, variant }) => {
+  cartQueue = cartQueue
+    .catch(() => {})
+    .then(() =>
+      addToCartService({
+        userId,
+        productId: product._id,
+        variants: variant
+          ? [
+              {
+                variantId: variant._id.toString(),
+                quantity: 1,
+              },
+            ]
+          : [],
+        quantity: 1,
+      }),
+    );
 
-//   const productIds = await WishlistItemModel.find({
-//     wishlist: wishlist._id,
-//   }).distinct("product");
-
-//   if (!productIds.length) {
-//     return [];
-//   }
-
-//   const products = await ProductModel.find({ _id: { $in: productIds } });
-
-//   const addedItems = [];
-
-//   for (const product of products) {
-//     const variant = product.variants?.length
-//       ? product.variants.reduce((max, current) =>
-//           current.quantity > max.quantity ? current : max,
-//         )
-//       : null;
-
-//     const cartItem = await addToCartService({
-//       userId,
-//       productId: product._id,
-//       variants: variant
-//         ? [
-//             {
-//               variantId: variant._id.toString(),
-//               quantity: 1,
-//             },
-//           ]
-//         : [],
-//       quantity: 1,
-//     });
-
-//     addedItems.push(cartItem);
-//   }
-
-//   return addedItems;
-// };
+  return cartQueue;
+};
 
 const addWishlistItemsToCartService = async (userId) => {
   const [wishlist, cart] = await Promise.all([
@@ -162,10 +138,13 @@ const addWishlistItemsToCartService = async (userId) => {
     };
   }
 
-  const [productIds, cartProducts] = await Promise.all([
+  const [wishlistItems, cartProducts] = await Promise.all([
     WishlistItemModel.find({
       wishlist: wishlist._id,
-    }).distinct("product"),
+    })
+      .sort({ createdAt: 1, _id: 1 })
+      .select("product")
+      .lean(),
 
     CartItemModel.find({
       cart: cart?._id,
@@ -174,6 +153,8 @@ const addWishlistItemsToCartService = async (userId) => {
       .lean(),
   ]);
 
+  const productIds = wishlistItems.map((item) => item.product);
+
   if (!productIds.length) {
     return {
       addedItems: [],
@@ -181,9 +162,17 @@ const addWishlistItemsToCartService = async (userId) => {
     };
   }
 
-  const products = await ProductModel.find({
+  const productsData = await ProductModel.find({
     _id: { $in: productIds },
   });
+
+  const productsMap = new Map(
+    productsData.map((product) => [product._id.toString(), product]),
+  );
+
+  const products = productIds
+    .map((productId) => productsMap.get(productId.toString()))
+    .filter(Boolean);
 
   const results = await Promise.allSettled(
     products.map(async (product) => {
@@ -227,18 +216,10 @@ const addWishlistItemsToCartService = async (userId) => {
         }
       }
 
-      return addToCartService({
+      return queueAddWishlistToCart({
         userId,
-        productId: product._id,
-        variants: variant
-          ? [
-              {
-                variantId: variant._id.toString(),
-                quantity: 1,
-              },
-            ]
-          : [],
-        quantity: 1,
+        product,
+        variant,
       });
     }),
   );
