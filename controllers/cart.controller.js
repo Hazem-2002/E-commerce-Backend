@@ -42,7 +42,7 @@ const addWishlistItemsToCart = asyncWrapper(async (req, res) => {
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Wishlist items added to cart successfully",
-    data: { cart: { ...cart.toObject(), cartItems: addedItems }, failedItems },
+    data: { cart: { ...cart, cartItems: addedItems }, failedItems },
   });
 });
 
