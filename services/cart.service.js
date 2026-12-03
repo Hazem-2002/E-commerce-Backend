@@ -111,16 +111,14 @@ const queueAddWishlistToCart = (request) => {
 const addWishlistItemsToCartService = async (userId) => {
   const [wishlist, cart] = await Promise.all([
     WishListModel.findOne({ user: userId }),
-    CartModel.findOne({ user: userId }),
+    CartModel.findOne({ user: userId }).select("-user -__v"),
   ]);
-
-  let updatedCart = cart;
 
   if (!wishlist) {
     return {
       addedItems: [],
       failedItems: [],
-      cart: updatedCart,
+      cart,
     };
   }
 
@@ -145,7 +143,7 @@ const addWishlistItemsToCartService = async (userId) => {
     return {
       addedItems: [],
       failedItems: [],
-      cart: updatedCart,
+      cart,
     };
   }
 
@@ -227,8 +225,6 @@ const addWishlistItemsToCartService = async (userId) => {
   results.forEach((result, index) => {
     if (result.status === "fulfilled") {
       addedItems.push(result.value.cartItem);
-
-      updatedCart = result.value.cart;
     } else {
       failedItems.push({
         productId: products[index]._id,
@@ -237,6 +233,10 @@ const addWishlistItemsToCartService = async (userId) => {
       });
     }
   });
+
+  const updatedCart = await CartModel.findOne({ user: userId })
+    .select("-user -__v")
+    .lean();
 
   return {
     addedItems,
@@ -430,6 +430,7 @@ const removeFromCartService = async (userId, productId, variantId) => {
 
       if (cartItem.quantity <= 0) {
         await CartItemModel.deleteOne({ _id: cartItem._id }).session(session);
+        cartItem = null;
       } else {
         await cartItem.save({ session });
       }
@@ -448,15 +449,15 @@ const removeFromCartService = async (userId, productId, variantId) => {
     await session.endSession();
   }
 
-  if (cartItem.quantity > 0) {
+  if (cartItem) {
     await cartItem.populate({
       path: "product",
       select:
         "_id name price priceAfterDiscount sku productCover stock createdAt variants",
     });
-    return { cartItem, cart };
   }
-  return null;
+
+  return { cartItem, cart };
 };
 
 const clearCartService = async (userId, session = null) => {

@@ -89,7 +89,12 @@ const removeFromCart = asyncWrapper(async (req, res) => {
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Product removed from cart successfully",
-    ...(cartItem ? { data: { cart: { ...cart.toObject(), cartItem } } } : {}),
+    data: {
+      cart: {
+        ...cart.toObject(),
+        ...(cartItem ? { cartItem } : {}),
+      },
+    },
   });
 });
 
