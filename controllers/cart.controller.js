@@ -15,7 +15,7 @@ const {
 const addToCart = asyncWrapper(async (req, res) => {
   const { productId, variants = [], quantity = 1 } = req.body;
 
-  const cartItem = await addToCartService({
+  const { cartItem, cart } = await addToCartService({
     userId: req.user._id,
     productId,
     variants,
@@ -25,19 +25,24 @@ const addToCart = asyncWrapper(async (req, res) => {
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Product added to cart successfully",
-    data: { cartItem },
+    data: {
+      cart: {
+        ...cart.toObject(),
+        cartItem,
+      },
+    },
   });
 });
 
 const addWishlistItemsToCart = asyncWrapper(async (req, res) => {
-  const { addedItems, failedItems } = await addWishlistItemsToCartService(
+  const { addedItems, failedItems, cart } = await addWishlistItemsToCartService(
     req.user._id,
   );
 
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Wishlist items added to cart successfully",
-    data: { cartItems: addedItems, failedItems },
+    data: { cart: { ...cart.toObject(), cartItems: addedItems }, failedItems },
   });
 });
 
@@ -56,7 +61,7 @@ const getCartItems = asyncWrapper(async (req, res) => {
 const updateCartItem = asyncWrapper(async (req, res) => {
   const { productId, variantId, quantity } = req.body;
 
-  const cartItem = await updateCartItemService(
+  const { cartItem, cart } = await updateCartItemService(
     req.user._id,
     productId,
     variantId,
@@ -68,14 +73,14 @@ const updateCartItem = asyncWrapper(async (req, res) => {
     message: cartItem
       ? "Cart item updated successfully"
       : "cart item updated successfully and removed from cart",
-    ...(cartItem ? { data: { cartItem } } : {}),
+    ...(cartItem ? { data: { cart: { ...cart.toObject(), cartItem } } } : {}),
   });
 });
 
 const removeFromCart = asyncWrapper(async (req, res) => {
   const { productId, variantId } = req.body;
 
-  const cartItem = await removeFromCartService(
+  const { cartItem, cart } = await removeFromCartService(
     req.user._id,
     productId,
     variantId,
@@ -84,7 +89,7 @@ const removeFromCart = asyncWrapper(async (req, res) => {
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Product removed from cart successfully",
-    ...(cartItem ? { data: { cartItem } } : {}),
+    ...(cartItem ? { data: { cart: { ...cart.toObject(), cartItem } } } : {}),
   });
 });
 

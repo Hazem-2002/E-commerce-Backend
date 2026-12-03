@@ -23,13 +23,16 @@ const addToCartService = async ({
     );
   }
 
+  let cart = null;
   let cartItem = null;
 
   const session = await CartModel.startSession();
 
   try {
     await session.withTransaction(async () => {
-      let cart = await CartModel.findOne({ user: userId }).session(session);
+      cart = await CartModel.findOne({ user: userId })
+        .select("-user -__v")
+        .session(session);
 
       if (!cart) {
         cart = new CartModel({
@@ -94,29 +97,13 @@ const addToCartService = async ({
       "_id name price priceAfterDiscount sku productCover stock createdAt variants",
   });
 
-  return cartItem;
+  return { cartItem, cart };
 };
 
 let cartQueue = Promise.resolve();
 
-const queueAddWishlistToCart = ({ userId, product, variant }) => {
-  cartQueue = cartQueue
-    .catch(() => {})
-    .then(() =>
-      addToCartService({
-        userId,
-        productId: product._id,
-        variants: variant
-          ? [
-              {
-                variantId: variant._id.toString(),
-                quantity: 1,
-              },
-            ]
-          : [],
-        quantity: 1,
-      }),
-    );
+const queueAddWishlistToCart = (request) => {
+  cartQueue = cartQueue.catch(() => {}).then(() => request);
 
   return cartQueue;
 };
@@ -127,10 +114,13 @@ const addWishlistItemsToCartService = async (userId) => {
     CartModel.findOne({ user: userId }),
   ]);
 
+  let updatedCart = cart;
+
   if (!wishlist) {
     return {
       addedItems: [],
       failedItems: [],
+      cart: updatedCart,
     };
   }
 
@@ -155,6 +145,7 @@ const addWishlistItemsToCartService = async (userId) => {
     return {
       addedItems: [],
       failedItems: [],
+      cart: updatedCart,
     };
   }
 
@@ -212,11 +203,21 @@ const addWishlistItemsToCartService = async (userId) => {
         }
       }
 
-      return queueAddWishlistToCart({
-        userId,
-        product,
-        variant,
-      });
+      return queueAddWishlistToCart(
+        addToCartService({
+          userId,
+          productId: product._id,
+          variants: variant
+            ? [
+                {
+                  variantId: variant._id.toString(),
+                  quantity: 1,
+                },
+              ]
+            : [],
+          quantity: 1,
+        }),
+      );
     }),
   );
 
@@ -225,7 +226,9 @@ const addWishlistItemsToCartService = async (userId) => {
 
   results.forEach((result, index) => {
     if (result.status === "fulfilled") {
-      addedItems.push(result.value);
+      addedItems.push(result.value.cartItem);
+
+      updatedCart = result.value.cart;
     } else {
       failedItems.push({
         productId: products[index]._id,
@@ -238,6 +241,7 @@ const addWishlistItemsToCartService = async (userId) => {
   return {
     addedItems,
     failedItems,
+    cart: updatedCart,
   };
 };
 
@@ -305,12 +309,15 @@ const updateCartItemService = async (
   }
 
   let cartItem = null;
+  let cart = null;
 
   const session = await CartModel.startSession();
 
   try {
     await session.withTransaction(async () => {
-      const cart = await CartModel.findOne({ user: userId }).session(session);
+      cart = await CartModel.findOne({ user: userId })
+        .select("-user -__v")
+        .session(session);
 
       if (!cart) {
         throw new ApiError(404, "Cart not found for the user.");
@@ -367,7 +374,7 @@ const updateCartItemService = async (
         "_id name price priceAfterDiscount sku productCover stock createdAt variants",
     });
 
-    return cartItem;
+    return { cartItem, cart };
   }
   return null;
 };
@@ -384,11 +391,14 @@ const removeFromCartService = async (userId, productId, variantId) => {
 
   const session = await CartModel.startSession();
 
+  let cart = null;
   let cartItem = null;
 
   try {
     await session.withTransaction(async () => {
-      const cart = await CartModel.findOne({ user: userId }).session(session);
+      cart = await CartModel.findOne({ user: userId })
+        .select("-user -__v")
+        .session(session);
 
       if (!cart) {
         throw new ApiError(404, "Cart not found for the user.");
@@ -444,13 +454,13 @@ const removeFromCartService = async (userId, productId, variantId) => {
       select:
         "_id name price priceAfterDiscount sku productCover stock createdAt variants",
     });
-    return cartItem;
+    return { cartItem, cart };
   }
   return null;
 };
 
 const clearCartService = async (userId, session = null) => {
-  const cartQuery = CartModel.findOne({ user: userId });
+  const cartQuery = CartModel.findOne({ user: userId }).select("-user -__v");
 
   if (session) {
     cartQuery.session(session);
