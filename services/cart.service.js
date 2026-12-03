@@ -41,6 +41,10 @@ const addToCartService = async ({
           totalPrice: 0,
           totalDiscount: 0,
           totalPriceAfterDiscount: 0,
+          taxPrice: 0,
+          shippingPrice: 0,
+          coupon: null,
+          finalPrice: 0,
         });
 
         await cart.save({ session });
@@ -518,6 +522,7 @@ const applyCouponToCartService = async (userId, code) => {
       "A coupon has already been applied to the cart. Please remove the existing coupon before applying a new one.",
     );
   }
+
   const priceAfterDiscount = cart.totalPriceAfterDiscount ?? cart.totalPrice;
 
   cart.coupon = {
@@ -529,9 +534,28 @@ const applyCouponToCartService = async (userId, code) => {
 
   const discountAmount = (priceAfterDiscount * coupon.discount) / 100;
 
-  cart.totalPriceAfterDiscount = priceAfterDiscount - discountAmount;
+  const totalPriceAfterDiscount = priceAfterDiscount - discountAmount;
 
-  cart.totalDiscount += discountAmount;
+  const totalDiscount = cart.totalDiscount + discountAmount;
+
+  const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
+  const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
+
+  const taxPrice = +(taxRate * totalPriceAfterDiscount).toFixed(2);
+
+  const updatedShippingPrice = +shippingPrice.toFixed(2);
+
+  const finalPrice = +(
+    totalPriceAfterDiscount +
+    taxPrice +
+    updatedShippingPrice
+  ).toFixed(2);
+
+  cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
+  cart.totalDiscount = totalDiscount;
+  cart.taxPrice = taxPrice;
+  cart.shippingPrice = updatedShippingPrice;
+  cart.finalPrice = finalPrice;
 
   await cart.save();
 
@@ -541,39 +565,58 @@ const applyCouponToCartService = async (userId, code) => {
 const removeCouponFromCartService = async (userId) => {
   const cart = await CartModel.findOne({ user: userId });
 
-  if (!cart) {
-    throw new ApiError(404, "Cart not found for the user.");
-  }
+  if (!cart) throw new ApiError(404, "Cart not found");
 
-  if (!cart.coupon || !cart.coupon.couponId || !cart.coupon.discount) {
-    throw new ApiError(400, "No coupon has been applied to the cart.");
-  }
+  if (!cart.coupon || !cart.coupon.couponId || !cart.coupon.discount)
+    throw new ApiError(400, "No coupon applied to this cart");
 
   const priceAfterDiscount = await CartItemModel.aggregate([
-    { $match: { cart: cart._id } },
+    {
+      $match: { cart: cart._id },
+    },
     {
       $group: {
         _id: null,
-        totalPriceAfterDiscount: { $sum: "$totalItemPriceAfterDiscount" },
+        totalPriceAfterDiscount: {
+          $sum: "$totalItemPriceAfterDiscount",
+        },
       },
     },
   ]);
 
-  if (!priceAfterDiscount || priceAfterDiscount.length === 0) {
+  if (!priceAfterDiscount || priceAfterDiscount.length === 0)
     throw new ApiError(400, "Cart is empty. Cannot apply coupon.");
-  }
 
   const discountAmount =
     (priceAfterDiscount[0].totalPriceAfterDiscount * cart.coupon.discount) /
     100;
 
-  cart.totalPriceAfterDiscount = cart.totalPriceAfterDiscount + discountAmount;
+  const totalPriceAfterDiscount = cart.totalPriceAfterDiscount + discountAmount;
 
-  cart.totalDiscount -= discountAmount;
+  const totalDiscount = cart.totalDiscount - discountAmount;
 
+  const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
+  const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
+
+  const taxPrice = +(taxRate * totalPriceAfterDiscount).toFixed(2);
+  const updatedShippingPrice = +shippingPrice.toFixed(2);
+
+  const finalPrice = +(
+    totalPriceAfterDiscount +
+    taxPrice +
+    updatedShippingPrice
+  ).toFixed(2);
+
+  cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
+  cart.totalDiscount = totalDiscount;
+  cart.taxPrice = taxPrice;
+  cart.shippingPrice = updatedShippingPrice;
+  cart.finalPrice = finalPrice;
   cart.coupon = null;
 
   await cart.save();
+
+  return cart;
 };
 
 const addProductVariantsToCart = (
@@ -931,21 +974,44 @@ const calcCartPriceAndQuantity = (
     ? (total_price_after_discount * cart.coupon.discount) / 100
     : 0;
 
-  cart.quantity += totalQuantity;
+  console.log("Coupon Discount:", couponDiscount);
 
-  cart.totalPrice = (cart.totalPrice + total_price).toFixed(2);
+  const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
+  const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
 
-  cart.totalPriceAfterDiscount = (
+  const quantity = cart.quantity + totalQuantity;
+
+  const totalPrice = (cart.totalPrice + total_price).toFixed(2);
+
+  const totalPriceAfterDiscount = (
     cart.totalPriceAfterDiscount +
     total_price_after_discount -
     couponDiscount
   ).toFixed(2);
 
-  cart.totalDiscount = (
+  const totalDiscount = (
     cart.totalDiscount +
     total_discount +
     couponDiscount
   ).toFixed(2);
+
+  const taxPrice = +(taxRate * totalPriceAfterDiscount).toFixed(2);
+
+  const updatedShippingPrice = +shippingPrice.toFixed(2);
+
+  const finalPrice = +(
+    +totalPriceAfterDiscount +
+    taxPrice +
+    updatedShippingPrice
+  ).toFixed(2);
+
+  cart.quantity = quantity;
+  cart.totalPrice = totalPrice;
+  cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
+  cart.totalDiscount = totalDiscount;
+  cart.taxPrice = taxPrice;
+  cart.shippingPrice = updatedShippingPrice;
+  cart.finalPrice = finalPrice;
 };
 
 const recalculateCart = async (cart) => {

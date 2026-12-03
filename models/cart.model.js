@@ -8,43 +8,11 @@ const cartSchema = new mongoose.Schema(
       required: [true, "User is required"],
       unique: true,
     },
-
-    totalPrice: {
-      type: Number,
-      required: [true, "Total price is required"],
-      min: 0,
-    },
-
-    totalDiscount: {
-      type: Number,
-      min: 0,
-      validate: {
-        validator: function (value) {
-          return value <= this.totalPrice;
-        },
-        message: "Total discount cannot be greater than total price",
-      },
-    },
-
-    totalPriceAfterDiscount: {
-      type: Number,
-      min: 0,
-      required: [true, "Total price after discount is required"],
-      validate: {
-        validator: function (value) {
-          return value <= this.totalPrice;
-        },
-        message:
-          "Total price after discount cannot be greater than total price",
-      },
-    },
-
     quantity: {
       type: Number,
       required: [true, "Quantity is required"],
       min: 0,
     },
-
     coupon: {
       type: {
         couponId: {
@@ -66,6 +34,46 @@ const cartSchema = new mongoose.Schema(
         },
       },
       default: null,
+    },
+    totalPrice: {
+      type: Number,
+      required: [true, "Total price is required"],
+      min: 0,
+    },
+    totalDiscount: {
+      type: Number,
+      min: 0,
+      validate: {
+        validator: function (value) {
+          return value <= this.totalPrice;
+        },
+        message: "Total discount cannot be greater than total price",
+      },
+    },
+    totalPriceAfterDiscount: {
+      type: Number,
+      min: 0,
+      required: [true, "Total price after discount is required"],
+      validate: {
+        validator: function (value) {
+          return value <= this.totalPrice;
+        },
+        message:
+          "Total price after discount cannot be greater than total price",
+      },
+    },
+    shippingPrice: {
+      type: Number,
+      required: [true, "Shipping price is required"],
+    },
+    taxPrice: {
+      type: Number,
+      required: [true, "Tax price is required"],
+    },
+    finalPrice: {
+      type: Number,
+      required: [true, "Final price is required"],
+      min: [0, "Final price must be a positive number"],
     },
   },
   {
