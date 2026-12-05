@@ -40,61 +40,77 @@ const getAddressesService = async (query, userId) => {
 const addNewAddressService = async (addressData) => {
   const { user: userId, isDefault, ...otherData } = addressData;
 
-  // Validate user
-  if (!userId) {
-    throw new ApiError(400, "User ID is required to add a new address.");
+  const session = await AddressModel.startSession();
+
+  try {
+    // Validate user
+    if (!userId) {
+      throw new ApiError(400, "User ID is required to add a new address.");
+    }
+
+    const existingUser = await UserModel.exists({ _id: userId });
+
+    if (!existingUser) {
+      throw new ApiError(404, "User not found. Please check the provided ID.");
+    }
+
+    await session.withTransaction(async () => {
+      // Check for duplicate title for the same user
+      const duplicateTitle = await AddressModel.exists({
+        title: addressData.title,
+        user: userId,
+      }).session(session);
+
+      if (duplicateTitle) {
+        throw new ApiError(
+          400,
+          "An address with this title already exists for this user.",
+        );
+      }
+
+      // Check if user already has a default address
+      const existingDefault = await AddressModel.exists({
+        user: userId,
+        isDefault: true,
+      }).session(session);
+
+      // First address or explicitly selected as default
+      const shouldBeDefault = !existingDefault || isDefault === true;
+
+      if (shouldBeDefault && existingDefault) {
+        // Remove default from existing addresses
+        await AddressModel.updateMany(
+          { user: userId, isDefault: true },
+          { $set: { isDefault: false } },
+          { session },
+        );
+      }
+
+      // Create new address
+      const address = new AddressModel({
+        ...otherData,
+        user: userId,
+        isDefault: shouldBeDefault,
+      });
+
+      await address.save({ session });
+    });
+
+    // Return all updated addresses
+    return await AddressModel.find({ user: userId }).populate([
+      { path: "user", select: "name email role" },
+    ]);
+  } finally {
+    await session.endSession();
   }
-
-  const existingUser = await UserModel.exists({ _id: userId });
-
-  if (!existingUser) {
-    throw new ApiError(404, "User not found. Please check the provided ID.");
-  }
-
-  // Check for duplicate title for the same user
-  if (
-    await AddressModel.exists({
-      title: addressData.title,
-      user: userId,
-    })
-  ) {
-    throw new ApiError(
-      400,
-      "An address with this title already exists for this user.",
-    );
-  }
-
-  // Check if user already has a default address
-  const existingDefault = await AddressModel.exists({
-    user: userId,
-    isDefault: true,
-  });
-
-  // First address or explicitly selected as default
-  const shouldBeDefault = !existingDefault || isDefault === true;
-
-  if (shouldBeDefault && existingDefault) {
-    await AddressModel.updateMany(
-      { user: userId, isDefault: true },
-      { $set: { isDefault: false } },
-    );
-  }
-
-  const address = await AddressModel.create({
-    ...otherData,
-    user: userId,
-    isDefault: shouldBeDefault,
-  });
-
-  return address;
 };
 
 const updateAddressService = async (addressId, addressData) => {
   const session = await AddressModel.startSession();
 
-  try {
-    let updatedAddress;
+  let userId;
 
+  try {
     await session.withTransaction(async () => {
       const address = await AddressModel.findById(addressId).session(session);
 
@@ -105,6 +121,8 @@ const updateAddressService = async (addressId, addressData) => {
         );
       }
 
+      userId = address.user;
+
       const hasIsDefault = Object.hasOwn(addressData, "isDefault");
 
       // Check for duplicate title for the same user
@@ -113,7 +131,7 @@ const updateAddressService = async (addressId, addressData) => {
         (await AddressModel.exists({
           title: addressData.title,
           _id: { $ne: addressId },
-          user: address.user,
+          user: userId,
         }).session(session))
       ) {
         throw new ApiError(
@@ -132,7 +150,7 @@ const updateAddressService = async (addressId, addressData) => {
         // Make this address the only default
         await AddressModel.updateMany(
           {
-            user: address.user,
+            user: userId,
             _id: { $ne: addressId },
             isDefault: true,
           },
@@ -145,7 +163,7 @@ const updateAddressService = async (addressId, addressData) => {
         // Remove default from current address
         await AddressModel.updateMany(
           {
-            user: address.user,
+            user: userId,
             _id: { $ne: addressId },
             isDefault: true,
           },
@@ -156,19 +174,19 @@ const updateAddressService = async (addressId, addressData) => {
         // Assign default to another address
         const nextDefault = await AddressModel.findOneAndUpdate(
           {
-            user: address.user,
+            user: userId,
             _id: { $ne: addressId },
           },
           { $set: { isDefault: true } },
-          { new: true, session },
+          { new: true, session, sort: { _id: -1 } },
         );
 
         // Keep current address as default if it's the only one
         address.isDefault = !nextDefault;
       } else {
-        // Preserve current default status
+        // Ensure a default address always exists
         const existingDefault = await AddressModel.exists({
-          user: address.user,
+          user: userId,
           _id: { $ne: addressId },
           isDefault: true,
         }).session(session);
@@ -179,39 +197,66 @@ const updateAddressService = async (addressId, addressData) => {
       }
 
       await address.save({ session });
-
-      updatedAddress = address;
     });
 
-    return updatedAddress;
+    // Return all updated addresses
+    return await AddressModel.find({ user: userId })
+      .populate([{ path: "user", select: "name email role" }])
+      .sort({ _id: -1 });
   } finally {
     await session.endSession();
   }
 };
 
 const deleteAddressService = async (addressId) => {
-  const address = await AddressModel.findById(addressId);
+  const session = await AddressModel.startSession();
 
-  if (!address) {
-    throw new ApiError(404, "Address not found. Please check the provided ID.");
+  let userId;
+
+  try {
+    await session.withTransaction(async () => {
+      const address = await AddressModel.findById(addressId).session(session);
+
+      if (!address) {
+        throw new ApiError(
+          404,
+          "Address not found. Please check the provided ID.",
+        );
+      }
+
+      userId = address.user;
+
+      const wasDefault = address.isDefault;
+
+      // Delete address
+      await address.deleteOne({ session });
+
+      // Assign default to another address if deleted address was default
+      if (wasDefault) {
+        const nextDefault = await AddressModel.findOneAndUpdate(
+          { user: userId },
+          { $set: { isDefault: true } },
+          {
+            sort: { createdAt: -1 },
+            new: true,
+            session,
+          },
+        );
+
+        // No addresses left
+        if (!nextDefault) {
+          return;
+        }
+      }
+    });
+
+    // Return all remaining addresses
+    return await AddressModel.find({ user: userId }).populate([
+      { path: "user", select: "name email role" },
+    ]);
+  } finally {
+    await session.endSession();
   }
-
-  // Delete address
-  await address.deleteOne();
-
-  // Assign default to another address if deleted address was default
-  if (address.isDefault) {
-    await AddressModel.findOneAndUpdate(
-      { user: address.user },
-      { $set: { isDefault: true } },
-      {
-        sort: { createdAt: -1 },
-        new: true,
-      },
-    );
-  }
-
-  return address;
 };
 
 module.exports = {

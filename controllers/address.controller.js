@@ -26,12 +26,12 @@ const addNewAddress = asyncWrapper(async (req, res, next) => {
   const addressData = req.body;
   addressData.user = req.user._id;
 
-  const newAddress = await addNewAddressService(addressData);
+  const addresses = await addNewAddressService(addressData);
 
   res.status(201).json({
     status: httpStatusText.SUCCESS,
     message: "Address added successfully.",
-    data: { address: newAddress },
+    data: { addresses },
   });
 });
 
@@ -45,22 +45,22 @@ const updateAddress = asyncWrapper(async (req, res, next) => {
     );
   }
 
-  const address = await updateAddressService(req.params.addressId, req.body);
+  const addresses = await updateAddressService(req.params.addressId, req.body);
 
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Address updated successfully.",
-    data: { address },
+    data: { addresses },
   });
 });
 
 const deleteAddress = asyncWrapper(async (req, res, next) => {
-  const address = await deleteAddressService(req.params.addressId);
+  const addresses = await deleteAddressService(req.params.addressId);
 
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Address deleted successfully.",
-    data: { address },
+    data: { addresses },
   });
 });
 
