@@ -489,6 +489,10 @@ const clearCartService = async (userId, session = null) => {
   cart.totalPrice = 0;
   cart.totalPriceAfterDiscount = 0;
   cart.totalDiscount = 0;
+  cart.taxPrice = 0;
+  cart.shippingPrice = 0;
+  cart.finalPrice = 0;
+  cart.taxRate = 0;
   cart.coupon = null;
 
   await cart.save(session ? { session } : undefined);
@@ -556,10 +560,13 @@ const applyCouponToCartService = async (userId, code) => {
   cart.taxPrice = taxPrice;
   cart.shippingPrice = updatedShippingPrice;
   cart.finalPrice = finalPrice;
+  cart.taxRate = taxRate;
 
   await cart.save();
 
-  return cart;
+  const { user, __v, ...cartData } = cart.toObject();
+
+  return cartData;
 };
 
 const removeCouponFromCartService = async (userId) => {
@@ -610,13 +617,16 @@ const removeCouponFromCartService = async (userId) => {
   cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
   cart.totalDiscount = totalDiscount;
   cart.taxPrice = taxPrice;
+  cart.taxRate = taxRate;
   cart.shippingPrice = updatedShippingPrice;
   cart.finalPrice = finalPrice;
   cart.coupon = null;
 
   await cart.save();
 
-  return cart;
+  const { user, __v, ...cartData } = cart.toObject();
+
+  return cartData;
 };
 
 const addProductVariantsToCart = (
@@ -974,8 +984,6 @@ const calcCartPriceAndQuantity = (
     ? (total_price_after_discount * cart.coupon.discount) / 100
     : 0;
 
-  console.log("Coupon Discount:", couponDiscount);
-
   const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
   const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
 
@@ -1010,6 +1018,7 @@ const calcCartPriceAndQuantity = (
   cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
   cart.totalDiscount = totalDiscount;
   cart.taxPrice = taxPrice;
+  cart.taxRate = taxRate;
   cart.shippingPrice = updatedShippingPrice;
   cart.finalPrice = finalPrice;
 };

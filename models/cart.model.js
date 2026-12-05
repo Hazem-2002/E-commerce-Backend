@@ -70,6 +70,10 @@ const cartSchema = new mongoose.Schema(
       type: Number,
       required: [true, "Tax price is required"],
     },
+    taxRate: {
+      type: Number,
+      min: [0, "Tax rate must be a positive number"],
+    },
     finalPrice: {
       type: Number,
       required: [true, "Final price is required"],

@@ -113,20 +113,22 @@ const clearCart = asyncWrapper(async (req, res) => {
 const applyCoupon = asyncWrapper(async (req, res) => {
   const { couponCode } = req.body;
 
-  await applyCouponToCartService(req.user._id, couponCode);
+  const cart = await applyCouponToCartService(req.user._id, couponCode);
 
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Coupon applied successfully",
+    data: { cart },
   });
 });
 
 const removeCoupon = asyncWrapper(async (req, res) => {
-  await removeCouponFromCartService(req.user._id);
+  const cart = await removeCouponFromCartService(req.user._id);
 
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     message: "Coupon removed successfully",
+    data: { cart },
   });
 });
 
