@@ -125,6 +125,8 @@ const createPaymentIntentionService = async (order, cart) => {
       expiration: 15 * 60,
 
       notification_url: `${process.env.BASE_URL}/api/v1/payments/callback`,
+
+      redirection_url: `${process.env.FRONTEND_URL}/payment/result`,
     },
     {
       headers: {
