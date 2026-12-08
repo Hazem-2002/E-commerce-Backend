@@ -545,15 +545,15 @@ const applyCouponToCartService = async (userId, code) => {
   const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
   const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
 
-  const taxPrice = +(taxRate * totalPriceAfterDiscount).toFixed(2);
+  const taxPrice = +(taxRate * totalPriceAfterDiscount);
 
-  const updatedShippingPrice = +shippingPrice.toFixed(2);
+  const updatedShippingPrice = +shippingPrice;
 
   const finalPrice = +(
     totalPriceAfterDiscount +
     taxPrice +
     updatedShippingPrice
-  ).toFixed(2);
+  );
 
   cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
   cart.totalDiscount = totalDiscount;
@@ -605,14 +605,14 @@ const removeCouponFromCartService = async (userId) => {
   const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
   const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
 
-  const taxPrice = +(taxRate * totalPriceAfterDiscount).toFixed(2);
-  const updatedShippingPrice = +shippingPrice.toFixed(2);
+  const taxPrice = +(taxRate * totalPriceAfterDiscount);
+  const updatedShippingPrice = +shippingPrice;
 
   const finalPrice = +(
     totalPriceAfterDiscount +
     taxPrice +
     updatedShippingPrice
-  ).toFixed(2);
+  );
 
   cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
   cart.totalDiscount = totalDiscount;
@@ -989,29 +989,22 @@ const calcCartPriceAndQuantity = (
 
   const quantity = cart.quantity + totalQuantity;
 
-  const totalPrice = (cart.totalPrice + total_price).toFixed(2);
+  const totalPrice = cart.totalPrice + total_price;
 
-  const totalPriceAfterDiscount = (
-    cart.totalPriceAfterDiscount +
-    total_price_after_discount -
-    couponDiscount
-  ).toFixed(2);
+  const totalPriceAfterDiscount =
+    cart.totalPriceAfterDiscount + total_price_after_discount - couponDiscount;
 
-  const totalDiscount = (
-    cart.totalDiscount +
-    total_discount +
-    couponDiscount
-  ).toFixed(2);
+  const totalDiscount = cart.totalDiscount + total_discount + couponDiscount;
 
-  const taxPrice = +(taxRate * totalPriceAfterDiscount).toFixed(2);
+  const taxPrice = +(taxRate * totalPriceAfterDiscount);
 
-  const updatedShippingPrice = +shippingPrice.toFixed(2);
+  const updatedShippingPrice = +shippingPrice;
 
   const finalPrice = +(
     +totalPriceAfterDiscount +
     taxPrice +
     updatedShippingPrice
-  ).toFixed(2);
+  );
 
   cart.quantity = quantity;
   cart.totalPrice = totalPrice;

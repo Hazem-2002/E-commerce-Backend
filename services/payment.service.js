@@ -18,6 +18,8 @@ const {
 
 const { clearCartService } = require("./cart.service");
 
+const toCents = (amount) => Math.round(Number(amount) * 100);
+
 const createPaymentService = async (intentionData, session = null) => {
   const payment = new PaymentModel({
     user: intentionData.extras.creation_extras.user._id,
@@ -59,7 +61,7 @@ const buildPaymobItems = (orderData, cart) => {
 
         return {
           name: item.product.name,
-          amount: Math.round((variantPrice - variantDiscount) * 100).toFixed(2),
+          amount: toCents(variantPrice - variantDiscount),
           ...(description && { description }),
           quantity: variant.quantity,
           image:
@@ -77,7 +79,7 @@ const buildPaymobItems = (orderData, cart) => {
 
       items.push({
         name: item.product.name,
-        amount: Math.round((itemPrice - itemDiscount) * 100).toFixed(2),
+        amount: toCents(itemPrice - itemDiscount),
         quantity: item.quantity,
         image: item.product.productCover?.image_url,
       });
@@ -87,26 +89,50 @@ const buildPaymobItems = (orderData, cart) => {
   items.push({
     name: "Tax",
     description: "Tax cost",
-    amount: (orderData.taxPrice * 100).toFixed(2),
+    amount: toCents(orderData.taxPrice),
     quantity: 1,
   });
 
   items.push({
     name: "Shipping",
     description: "Shipping cost",
-    amount: (orderData.shippingPrice * 100).toFixed(2),
+    amount: toCents(orderData.shippingPrice),
     quantity: 1,
   });
+
+  console.log(
+    "items",
+    items.reduce((total, item) => total + item.amount * item.quantity, 0),
+  );
 
   return items;
 };
 
 const createPaymentIntentionService = async (order, cart) => {
-  console.log("user", order.user);
+  const items = buildPaymobItems(order, cart);
+
+  const itemsTotal = items.reduce(
+    (total, item) => total + item.amount * item.quantity,
+    0,
+  );
+
+  const orderTotal = Math.round(Number(order.finalPrice) * 100);
+
+  if (Math.abs(orderTotal - itemsTotal) > 1) {
+    console.log("Payment amount mismatch:", {
+      orderTotal,
+      itemsTotal,
+      difference: itemsTotal - orderTotal,
+      orderFinalPrice: order.finalPrice,
+    });
+
+    throw new ApiError(500, "Payment amount mismatch");
+  }
+
   const { data } = await axios.post(
     "https://accept.paymob.com/v1/intention/",
     {
-      amount: Math.round(order.finalPrice * 100),
+      amount: itemsTotal,
 
       currency: "EGP",
 
@@ -114,7 +140,7 @@ const createPaymentIntentionService = async (order, cart) => {
 
       billing_data: order.shippingAddress,
 
-      items: buildPaymobItems(order, cart).reverse(),
+      items: items.reverse(),
 
       special_reference: order._id.toString(),
 
