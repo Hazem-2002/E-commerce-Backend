@@ -8,6 +8,8 @@ const WishlistItemModel = require("../models/wishlistItem.model");
 const ApiFeatures = require("../utils/apiFeatures");
 const ApiError = require("../utils/apiError");
 
+const roundPrice = (price) => Number(price.toFixed(2));
+
 const addToCartService = async ({
   userId,
   productId,
@@ -536,23 +538,25 @@ const applyCouponToCartService = async (userId, code) => {
     expiresAt: coupon.expiresAt,
   };
 
-  const discountAmount = (priceAfterDiscount * coupon.discount) / 100;
+  const discountAmount = roundPrice(
+    (priceAfterDiscount * coupon.discount) / 100,
+  );
 
-  const totalPriceAfterDiscount = priceAfterDiscount - discountAmount;
+  const totalPriceAfterDiscount = roundPrice(
+    priceAfterDiscount - discountAmount,
+  );
 
-  const totalDiscount = cart.totalDiscount + discountAmount;
+  const totalDiscount = roundPrice(cart.totalDiscount + discountAmount);
 
   const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
   const shippingPrice = parseFloat(process.env.SHIPPING_COST) || 70;
 
-  const taxPrice = +(taxRate * totalPriceAfterDiscount);
+  const taxPrice = roundPrice(taxRate * totalPriceAfterDiscount);
 
-  const updatedShippingPrice = +shippingPrice;
+  const updatedShippingPrice = roundPrice(shippingPrice);
 
-  const finalPrice = +(
-    totalPriceAfterDiscount +
-    taxPrice +
-    updatedShippingPrice
+  const finalPrice = roundPrice(
+    totalPriceAfterDiscount + taxPrice + updatedShippingPrice,
   );
 
   cart.totalPriceAfterDiscount = totalPriceAfterDiscount;
@@ -939,8 +943,10 @@ const removeProductVariantsFromCart = (cartItem, product, variantId) => {
         total_price =
           (cartVariant.price || product.price) * cartVariant.quantity;
         total_price_after_discount =
-          (cartVariant.priceAfterDiscount || product.priceAfterDiscount) *
-          cartVariant.quantity;
+          (cartVariant.priceAfterDiscount ||
+            cartVariant.price ||
+            product.priceAfterDiscount ||
+            product.price) * cartVariant.quantity;
       }
 
       return !shouldRemove;
@@ -948,7 +954,8 @@ const removeProductVariantsFromCart = (cartItem, product, variantId) => {
   } else {
     totalQuantity = cartItem.quantity;
     total_price = cartItem.totalItemPrice;
-    total_price_after_discount = cartItem.totalItemPriceAfterDiscount;
+    total_price_after_discount =
+      cartItem.totalItemPriceAfterDiscount || cartItem.totalItemPrice;
   }
 
   return {
@@ -981,7 +988,10 @@ const calcCartPriceAndQuantity = (
   total_discount,
 ) => {
   const couponDiscount = cart.coupon?.discount
-    ? (total_price_after_discount * cart.coupon.discount) / 100
+    ? roundPrice(
+        ((total_price_after_discount || total_price) * cart.coupon.discount) /
+          100,
+      )
     : 0;
 
   const taxRate = parseFloat(process.env.TAX_RATE) || 0.14;
@@ -989,21 +999,22 @@ const calcCartPriceAndQuantity = (
 
   const quantity = cart.quantity + totalQuantity;
 
-  const totalPrice = cart.totalPrice + total_price;
+  const totalPrice = roundPrice(cart.totalPrice + total_price);
 
-  const totalPriceAfterDiscount =
-    cart.totalPriceAfterDiscount + total_price_after_discount - couponDiscount;
+  const totalPriceAfterDiscount = roundPrice(
+    cart.totalPriceAfterDiscount + total_price_after_discount - couponDiscount,
+  );
 
-  const totalDiscount = cart.totalDiscount + total_discount + couponDiscount;
+  const totalDiscount = roundPrice(
+    cart.totalDiscount + total_discount + couponDiscount,
+  );
 
-  const taxPrice = +(taxRate * totalPriceAfterDiscount);
+  const taxPrice = roundPrice(taxRate * totalPriceAfterDiscount);
 
-  const updatedShippingPrice = +shippingPrice;
+  const updatedShippingPrice = roundPrice(shippingPrice);
 
-  const finalPrice = +(
-    +totalPriceAfterDiscount +
-    taxPrice +
-    updatedShippingPrice
+  const finalPrice = roundPrice(
+    totalPriceAfterDiscount + taxPrice + updatedShippingPrice,
   );
 
   cart.quantity = quantity;
