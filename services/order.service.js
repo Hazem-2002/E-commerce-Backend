@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const ApiError = require("../utils/apiError");
 const ApiFeatures = require("../utils/apiFeatures");
 
@@ -272,6 +273,48 @@ const getUserOrdersService = async (query, userId) => {
   return { orders, paginatedResults: apiFeatures.paginatedResults };
 };
 
+const getUserOrderStatsService = async (userId) => {
+  const ORDER_STATUSES = [
+    "pending",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+  ];
+
+  const results = await OrderModel.aggregate([
+    {
+      $match: {
+        "user._id": new mongoose.Types.ObjectId(userId),
+      },
+    },
+    {
+      $group: {
+        _id: "$orderStatus",
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const statusCounts = Object.fromEntries(
+    ORDER_STATUSES.map((status) => [status, 0]),
+  );
+
+  results.forEach(({ _id, count }) => {
+    if (_id in statusCounts) {
+      statusCounts[_id] = count;
+    }
+  });
+
+  return {
+    totalOrders: Object.values(statusCounts).reduce(
+      (total, count) => total + count,
+      0,
+    ),
+    statusCounts,
+  };
+};
+
 const getOrdersService = async (query) => {
   const apiFeatures = new ApiFeatures(OrderModel.find(), query);
 
@@ -336,6 +379,7 @@ module.exports = {
   decreaseOrderStockService,
   createCashOnDeliveryOrderService,
   getUserOrdersService,
+  getUserOrderStatsService,
   getOrdersService,
   getOrderByIdService,
   updateOrderService,

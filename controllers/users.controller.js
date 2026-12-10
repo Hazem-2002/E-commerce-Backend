@@ -16,7 +16,10 @@ const {
   deleteUserWishlistService,
 } = require("../services/wishlist.service");
 
-const { getUserOrdersService } = require("../services/order.service");
+const {
+  getUserOrdersService,
+  getUserOrderStatsService,
+} = require("../services/order.service");
 
 const getUsers = AsyncWrapper(async (req, res, next) => {
   const { users, paginatedResults } = await getUsersService(req.query);
@@ -87,6 +90,15 @@ const getMyOrders = AsyncWrapper(async (req, res) => {
   });
 });
 
+const getMyOrderStats = AsyncWrapper(async (req, res) => {
+  const { user } = req;
+  const orderStats = await getUserOrderStatsService(user._id);
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { orderStats },
+  });
+});
+
 const getUserReviews = AsyncWrapper(async (req, res, next) => {
   const { reviews, paginatedResults } = await getReviewsService({
     query: req.query,
@@ -123,6 +135,15 @@ const getUserOrders = AsyncWrapper(async (req, res) => {
     status: httpStatusText.SUCCESS,
     ...paginatedResults,
     data: { orders },
+  });
+});
+
+const getUserOrderStats = AsyncWrapper(async (req, res) => {
+  const { userId } = req.params;
+  const orderStats = await getUserOrderStatsService(userId);
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { orderStats },
   });
 });
 
@@ -225,9 +246,11 @@ module.exports = {
   getMyReviews,
   getMyWishlist,
   getMyOrders,
+  getMyOrderStats,
   getUserReviews,
   getUserWishlist,
   getUserOrders,
+  getUserOrderStats,
   updateUser,
   updateMe,
   deleteUser,

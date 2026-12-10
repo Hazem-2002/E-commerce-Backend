@@ -14,7 +14,9 @@ const {
   getMyReviews,
   getMyWishlist,
   getMyOrders,
+  getMyOrderStats,
   getUserOrders,
+  getUserOrderStats,
   getUserWishlist,
   updateUser,
   updateMe,
@@ -30,6 +32,7 @@ const {
   getUserWishlistValidator,
   deleteUserWishlistValidator,
   getUserOrdersValidator,
+  getUserOrderStatsValidator,
   updateUserValidator,
   updateMeValidator,
   deleteUserValidator,
@@ -64,6 +67,8 @@ router
   .delete(authenticate, deleteMyWishlist);
 
 router.route("/me/orders").get(authenticate, getMyOrders);
+
+router.route("/me/order-stats").get(authenticate, getMyOrderStats);
 
 router
   .route("/:userId")
@@ -121,6 +126,16 @@ router
     getUserOrdersValidator,
     validate,
     getUserOrders,
+  );
+
+router
+  .route("/:userId/order-stats")
+  .get(
+    authenticate,
+    authorize("super-admin", "admin"),
+    getUserOrderStatsValidator,
+    validate,
+    getUserOrderStats,
   );
 
 module.exports = router;

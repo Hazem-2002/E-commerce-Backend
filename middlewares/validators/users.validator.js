@@ -17,6 +17,8 @@ const deleteUserWishlistValidator = [mongoIdRule("userId", "User ID")];
 
 const getUserOrdersValidator = [mongoIdRule("userId", "User ID")];
 
+const getUserOrderStatsValidator = [mongoIdRule("userId", "User ID")];
+
 const updateUserValidator = [
   mongoIdRule("userId", "User ID"),
   nameRule("name", "User name", 3, 50).optional(),
@@ -75,6 +77,7 @@ module.exports = {
   getUserReviewsValidator,
   getUserWishlistValidator,
   getUserOrdersValidator,
+  getUserOrderStatsValidator,
   updateUserValidator,
   updateMeValidator,
   deleteUserValidator,
