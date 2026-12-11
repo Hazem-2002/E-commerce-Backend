@@ -247,7 +247,7 @@ const getUserOrdersService = async (query, userId) => {
   const apiFeatures = new ApiFeatures(OrderModel.find(), query);
 
   apiFeatures
-    .filter({ "user._id": userId, pendingExpiresAt: null })
+    .filter({ "user._id": userId })
     .search("user.name", "user.email", "user.phone", "cartItems.product.name")
     .paginate(await OrderModel.countDocuments(apiFeatures.filters))
     .sort()
@@ -286,7 +286,6 @@ const getUserOrderStatsService = async (userId) => {
     {
       $match: {
         "user._id": new mongoose.Types.ObjectId(userId),
-        pendingExpiresAt: null,
       },
     },
     {
