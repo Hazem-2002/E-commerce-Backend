@@ -11,6 +11,8 @@ const mongoSanitize = require("@exortek/express-mongo-sanitize");
 const mountRoutes = require("./routers");
 const globalErrorHandler = require("./middlewares/globalErrorHandler");
 
+const initializeCronJobs = require("./utils/corn");
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -42,6 +44,9 @@ app.use(mongoSanitize());
 
 // Mount all routers
 mountRoutes(app);
+
+// Initialize cron jobs
+initializeCronJobs();
 
 // Global error handling middleware
 app.use(globalErrorHandler);

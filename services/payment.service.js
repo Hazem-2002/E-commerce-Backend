@@ -1,6 +1,5 @@
 const crypto = require("crypto");
 const axios = require("axios");
-const cron = require("node-cron");
 
 const sendEmail = require("../services/sendEmail.service");
 const paymentSuccessTemplate = require("../templates/emails/paymentSuccessTemplate");
@@ -390,64 +389,6 @@ const updatePaymentService = async (
   Object.assign(payment, paymentData);
 
   await payment.save(session ? { session } : undefined);
-};
-
-// Reconcile pending payments every 2 minutes
-cron.schedule(process.env.RECONCILIATION_CRON_INTERVAL, async () => {
-  await reconcilePendingPayments();
-});
-
-const reconcilePendingPayments = async () => {
-  const payments = await PaymentModel.find({
-    provider: "paymob",
-    status: "pending",
-    transactionId: null,
-    nextInquiryAt: { $lte: new Date() },
-  });
-
-  for (const payment of payments) {
-    await inquirePaymobOrder(payment.paymobOrderId);
-  }
-};
-
-const inquirePaymobOrder = async (paymobOrderId) => {
-  const authToken = await getPaymobAuthToken();
-
-  try {
-    const { data } = await axios.post(
-      "https://accept.paymob.com/api/ecommerce/orders/transaction_inquiry",
-      {
-        auth_token: authToken,
-        order_id: paymobOrderId,
-      },
-    );
-
-    await handleTransactionProcessedCallbackService({ obj: data }, null, true);
-  } catch (error) {
-    const date = new Date();
-    await PaymentModel.findOneAndUpdate(
-      { paymobOrderId },
-      {
-        $inc: { reconciliationAttempts: 1 },
-        lastInquiryAt: date,
-        nextInquiryAt: new Date(
-          date.getTime() +
-            parseInt(process.env.PAYMENT_NEXT_INQUIRY_INTERVAL) * 60 * 1000,
-        ),
-      },
-    );
-  }
-};
-
-const getPaymobAuthToken = async () => {
-  const { data } = await axios.post(
-    "https://accept.paymob.com/api/auth/tokens",
-    {
-      api_key: process.env.PAYMOB_API_KEY,
-    },
-  );
-
-  return data.token;
 };
 
 module.exports = {

@@ -339,7 +339,7 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ["unpaid", "pending", "paid", "failed", "refunded"],
+      enum: ["unpaid", "pending", "paid", "failed", "expired", "refunded"],
       default: "pending",
     },
     orderStatus: {
@@ -361,15 +361,17 @@ const orderSchema = new mongoose.Schema(
     },
     pendingExpiresAt: {
       type: Date,
-      default: new Date(
-        Date.now() + parseInt(process.env.PAYMENT_PENDING_DURATION) * 60 * 1000,
-      ),
+      default: function () {
+        return new Date(
+          Date.now() + Number(process.env.PAYMENT_PENDING_DURATION) * 60 * 1000,
+        );
+      },
     },
   },
   { timestamps: true },
 );
 
-orderSchema.index({ pendingExpiresAt: 1 }, { expireAfterSeconds: 0 });
+// orderSchema.index({ pendingExpiresAt: 1 }, { expireAfterSeconds: 0 });
 
 orderSchema.set("toJSON", {
   transform: (doc, ret) => {
