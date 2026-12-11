@@ -17,7 +17,7 @@ const expirePendingOrders = () => {
           {
             $set: {
               orderStatus: "cancelled",
-              paymentStatus: "expired",
+              paymentStatus: "cancelled",
             },
           },
         );
