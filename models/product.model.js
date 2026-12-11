@@ -236,7 +236,7 @@ const productSchema = new mongoose.Schema(
           );
         }
 
-        if (ret.quantity) {
+        if (ret.quantity !== undefined) {
           ret.stock = ret.quantity;
           delete ret.quantity;
         }
