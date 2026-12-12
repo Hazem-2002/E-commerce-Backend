@@ -295,6 +295,10 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       required: [true, "Shipping price is required"],
     },
+    taxRate: {
+      type: Number,
+      default: parseFloat(process.env.TAX_RATE) || 0.14,
+    },
     taxPrice: {
       type: Number,
       required: [true, "Tax price is required"],
