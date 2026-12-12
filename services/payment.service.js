@@ -20,6 +20,7 @@ const { clearCartService } = require("./cart.service");
 const toCents = (amount) => Math.round(Number(amount) * 100);
 
 const createPaymentService = async (intentionData, session = null) => {
+  
   const payment = new PaymentModel({
     user: intentionData.extras.creation_extras.user._id,
     order: intentionData.special_reference,
@@ -118,13 +119,6 @@ const createPaymentIntentionService = async (order, cart) => {
   const orderTotal = Math.round(Number(order.finalPrice) * 100);
 
   if (Math.abs(orderTotal - itemsTotal) > 1) {
-    console.log("Payment amount mismatch:", {
-      orderTotal,
-      itemsTotal,
-      difference: itemsTotal - orderTotal,
-      orderFinalPrice: order.finalPrice,
-    });
-
     throw new ApiError(500, "Payment amount mismatch");
   }
 
@@ -179,11 +173,6 @@ const handleTransactionProcessedCallbackService = async (
       );
     }
   }
-
-  console.log(
-    "Received callback data:",
-    callbackData.obj.payment_key_claims.extra,
-  );
 
   const {
     id: transactionId,

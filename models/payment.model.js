@@ -92,12 +92,17 @@ const paymentSchema = new mongoose.Schema(
 
     nextInquiryAt: {
       type: Date,
-      default: new Date(Date.now() + parseInt(process.env.PAYMENT_NEXT_INQUIRY_INTERVAL) * 60 * 1000),
+      default: new Date(
+        Date.now() +
+          parseInt(process.env.PAYMENT_NEXT_INQUIRY_INTERVAL) * 60 * 1000,
+      ),
     },
 
     pendingExpiresAt: {
       type: Date,
-      default: new Date(Date.now() + parseInt(process.env.PAYMENT_PENDING_DURATION) * 60 * 1000),
+      default: new Date(
+        Date.now() + parseInt(process.env.PAYMENT_PENDING_DURATION) * 60 * 1000,
+      ),
     },
   },
   {

@@ -111,18 +111,19 @@ const prepareOrderService = async ({
         totalItemPriceAfterDiscount: item.totalItemPriceAfterDiscount,
       };
     }),
+
     shippingAddress: address,
     coupon: cart.coupon || null,
-    totalPrice: +cart.totalPrice.toFixed(2),
-    totalPriceAfterDiscount: +cart.totalPriceAfterDiscount.toFixed(2),
-    totalDiscount: +cart.totalDiscount.toFixed(2),
-    taxPrice: +(taxRate * cart.totalPriceAfterDiscount).toFixed(2),
-    shippingPrice: +shippingPrice.toFixed(2),
+    totalPrice: +cart.totalPrice,
+    totalPriceAfterDiscount: +cart.totalPriceAfterDiscount,
+    totalDiscount: +cart.totalDiscount,
+    taxPrice: +(taxRate * cart.totalPriceAfterDiscount),
+    shippingPrice: +shippingPrice,
     finalPrice: +(
       cart.totalPriceAfterDiscount +
       taxRate * cart.totalPriceAfterDiscount +
       shippingPrice
-    ).toFixed(2),
+    ),
     quantity: cart.quantity,
     paymentMethod: paymentMethod,
     paymentStatus: paymentStatus,
@@ -132,7 +133,18 @@ const prepareOrderService = async ({
 };
 
 const createOrderService = async (orderData, session = null) => {
-  const order = new OrderModel(orderData);
+  let order = await OrderModel.findOne({
+    "user._id": orderData.user._id,
+    paymentStatus: "pending",
+    orderStatus: "pending",
+    pendingExpiresAt: { $gt: new Date() },
+  }).session(session);
+
+  if (order) {
+    await order.deleteOne({ session });
+  }
+
+  order = new OrderModel(orderData);
 
   await order.save(session ? { session } : undefined);
 
@@ -225,7 +237,7 @@ const createCashOnDeliveryOrderService = async ({
         cashOnDeliveryTemplate({
           name: orderData.user.name,
           orderId: order._id,
-          totalAmount: order.finalPrice.toFixed(2),
+          totalAmount: order.finalPrice,
           currency: "EGP",
         }),
       );
