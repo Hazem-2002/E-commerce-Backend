@@ -332,7 +332,13 @@ const getOrdersService = async (query) => {
 
   apiFeatures
     .filter()
-    .search("user.name", "user.email", "user.phone", "cartItems.product.name")
+    .search(
+      "_id",
+      "user.name",
+      "user.email",
+      "user.phone",
+      "cartItems.product.name",
+    )
     .paginate(await OrderModel.countDocuments(apiFeatures.filters))
     .sort()
     .limitFields()
