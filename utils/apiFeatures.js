@@ -58,9 +58,16 @@ class ApiFeatures {
         { description: { $regex: searchValue, $options: "i" } },
       ];
 
-      if (mongoose.Types.ObjectId.isValid(searchValue)) {
+      // ObjectId Search
+      if (/^[0-9a-fA-F]+$/.test(searchValue) && searchValue.length <= 24) {
         this.filters.$or.push({
-          _id: new mongoose.Types.ObjectId(searchValue),
+          $expr: {
+            $regexMatch: {
+              input: { $toString: "$_id" },
+              regex: searchValue,
+              options: "i",
+            },
+          },
         });
       }
 
