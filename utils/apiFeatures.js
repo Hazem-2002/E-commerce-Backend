@@ -1,3 +1,5 @@
+const mongoose = require("mongoose");
+
 class ApiFeatures {
   constructor(query, queryString) {
     const { page, limit, sort, fields, search, ...productsFilters } =
@@ -43,16 +45,24 @@ class ApiFeatures {
     }
 
     if (this.searchQuery) {
+      const searchValue = this.searchQuery.trim();
+
       this.filters.$or = [
         ...fieldNames.map((field) => ({
-          [field]: { $regex: this.searchQuery, $options: "i" },
+          [field]: { $regex: searchValue, $options: "i" },
         })),
+
         ...conditions,
-        { name: { $regex: this.searchQuery.trim(), $options: "i" } },
-        {
-          description: { $regex: this.searchQuery.trim(), $options: "i" },
-        },
+
+        { name: { $regex: searchValue, $options: "i" } },
+        { description: { $regex: searchValue, $options: "i" } },
       ];
+
+      if (mongoose.Types.ObjectId.isValid(searchValue)) {
+        this.filters.$or.push({
+          _id: new mongoose.Types.ObjectId(searchValue),
+        });
+      }
 
       this.query = this.query.find(this.filters);
     }
