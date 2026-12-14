@@ -108,6 +108,10 @@ const registerService = async ({ name, phone, email, password, file }) => {
         totalDiscount: 0,
         totalPriceAfterDiscount: 0,
         quantity: 0,
+        taxPrice: 0,
+        shippingPrice: 0,
+        coupon: null,
+        finalPrice: 0,
       });
 
       await cart.save({ session });
