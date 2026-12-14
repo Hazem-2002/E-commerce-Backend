@@ -241,12 +241,23 @@ const deleteReviewService = async ({ reviewId, user }) => {
 };
 
 const updateProductRatings = async (productId, session = null) => {
-  const { ratingsAverage, ratingsQuantity } =
+  const { ratingsAverage, ratingsQuantity, ratingsDistribution } =
     await ReviewModel.calculateRatings(productId, session);
 
-  const query = ProductModel.findByIdAndUpdate(productId, {
-    $set: { ratingsAverage, ratingsQuantity },
-  });
+  const query = ProductModel.findByIdAndUpdate(
+    productId,
+    {
+      $set: {
+        ratingsAverage,
+        ratingsQuantity,
+        ratingsDistribution,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
 
   if (session) {
     query.session(session);

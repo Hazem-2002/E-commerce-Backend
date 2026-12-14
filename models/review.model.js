@@ -32,7 +32,7 @@ reviewSchema.index({ productId: 1, user: 1 }, { unique: true });
 reviewSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.__v;
-    if(ret.productId){
+    if (ret.productId) {
       ret.product = ret.productId;
       delete ret.productId;
     }
@@ -45,12 +45,23 @@ reviewSchema.statics.calculateRatings = async function (
   session = null,
 ) {
   const query = this.aggregate([
-    { $match: { productId: productId } },
+    {
+      $match: {
+        productId: productId,
+      },
+    },
     {
       $group: {
         _id: "$productId",
-        ratingsAverage: { $avg: "$rating" },
-        ratingsQuantity: { $sum: 1 },
+        ratingsAverage: {
+          $avg: "$rating",
+        },
+        ratingsQuantity: {
+          $sum: 1,
+        },
+        ratingsDistribution: {
+          $push: "$rating",
+        },
       },
     },
   ]);
@@ -61,9 +72,28 @@ reviewSchema.statics.calculateRatings = async function (
 
   const result = await query;
 
+  const ratings = result[0];
+
+  const ratingsDistribution = {
+    1: 0,
+    1.5: 0,
+    2: 0,
+    2.5: 0,
+    3: 0,
+    3.5: 0,
+    4: 0,
+    4.5: 0,
+    5: 0,
+  };
+
+  ratings?.ratingsDistribution.forEach((rating) => {
+    ratingsDistribution[rating] += 1;
+  });
+
   return {
-    ratingsAverage: Math.round((result[0]?.ratingsAverage || 0) * 10) / 10,
-    ratingsQuantity: result[0]?.ratingsQuantity || 0,
+    ratingsAverage: Math.round((ratings?.ratingsAverage || 0) * 10) / 10,
+    ratingsQuantity: ratings?.ratingsQuantity || 0,
+    ratingsDistribution,
   };
 };
 
