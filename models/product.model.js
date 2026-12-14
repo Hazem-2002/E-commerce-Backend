@@ -193,28 +193,39 @@ const productSchema = new mongoose.Schema(
       min: [0, "Rating must be at least 0"],
       max: [5, "Rating must be at most 5"],
     },
+
     ratingsQuantity: {
       type: Number,
       default: 0,
+      min: [0, "Ratings quantity cannot be negative"],
     },
+
     ratingsDistribution: {
-      type: Map,
-      of: {
-        type: Number,
-        default: 0,
-      },
-      default: () =>
-        new Map([
-          ["1", 0],
-          ["1.5", 0],
-          ["2", 0],
-          ["2.5", 0],
-          ["3", 0],
-          ["3.5", 0],
-          ["4", 0],
-          ["4.5", 0],
-          ["5", 0],
-        ]),
+      type: [
+        {
+          rating: {
+            type: Number,
+            required: true,
+            enum: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
+          },
+          count: {
+            type: Number,
+            default: 0,
+            min: 0,
+          },
+        },
+      ],
+      default: () => [
+        { rating: 1, count: 0 },
+        { rating: 1.5, count: 0 },
+        { rating: 2, count: 0 },
+        { rating: 2.5, count: 0 },
+        { rating: 3, count: 0 },
+        { rating: 3.5, count: 0 },
+        { rating: 4, count: 0 },
+        { rating: 4.5, count: 0 },
+        { rating: 5, count: 0 },
+      ],
     },
     isFeatured: {
       type: Boolean,

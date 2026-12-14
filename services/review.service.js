@@ -250,7 +250,7 @@ const updateProductRatings = async (productId, session = null) => {
       $set: {
         ratingsAverage,
         ratingsQuantity,
-        ratingsDistribution: new Map(Object.entries(ratingsDistribution)),
+        ratingsDistribution,
       },
     },
     {
@@ -258,7 +258,9 @@ const updateProductRatings = async (productId, session = null) => {
     },
   );
 
-  if (session) query.session(session);
+  if (session) {
+    query.session(session);
+  }
 
   await query;
 };

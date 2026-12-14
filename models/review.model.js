@@ -62,28 +62,31 @@ reviewSchema.statics.calculateRatings = async function (
     },
   ]);
 
-  if (session) query.session(session);
+  if (session) {
+    query.session(session);
+  }
 
   const [result] = await query;
 
   const ratingsValues = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
-  const ratingsDistribution = Object.fromEntries(
-    ratingsValues.map((rating) => [String(rating), 0]),
-  );
+  const distribution = new Map(ratingsValues.map((rating) => [rating, 0]));
 
   result?.ratings.forEach((rating) => {
-    const key = String(rating);
-
-    if (Object.hasOwn(ratingsDistribution, key)) {
-      ratingsDistribution[key] += 1;
+    if (distribution.has(rating)) {
+      distribution.set(rating, distribution.get(rating) + 1);
     }
   });
 
   return {
     ratingsAverage: Math.round((result?.ratingsAverage || 0) * 10) / 10,
+
     ratingsQuantity: result?.ratingsQuantity || 0,
-    ratingsDistribution,
+
+    ratingsDistribution: ratingsValues.map((rating) => ({
+      rating,
+      count: distribution.get(rating),
+    })),
   };
 };
 
