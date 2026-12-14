@@ -6,6 +6,7 @@ const {
   createReviewService,
   getReviewsService,
   getReviewByIdService,
+  getUserProductReviewService,
   updateReviewService,
   deleteReviewService,
 } = require("../services/review.service");
@@ -44,6 +45,18 @@ const getReviewById = asyncWrapper(async (req, res, next) => {
   const { id, productId } = req.params;
 
   const review = await getReviewByIdService(id, productId);
+
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { review },
+  });
+});
+
+const getMyProductReview = asyncWrapper(async (req, res, next) => {
+  const { productId } = req.params;
+  const userId = req.user._id;
+
+  const review = await getUserProductReviewService({ productId, userId });
 
   res.status(200).json({
     status: httpStatusText.SUCCESS,
@@ -99,6 +112,7 @@ module.exports = {
   createReview,
   getReviews,
   getReviewById,
+  getMyProductReview,
   updateReview,
   deleteReview,
 };

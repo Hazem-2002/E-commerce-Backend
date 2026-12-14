@@ -17,6 +17,8 @@ const getReviewByIdValidator = [
   mongoIdRule("id", "Review ID"),
 ];
 
+const getMyProductReviewValidator = [mongoIdRule("productId", "Product ID")];
+
 const updateReviewValidator = [
   mongoIdRule("id", "Review ID"),
   ratingRule("rating", "Rating").optional(),
@@ -29,6 +31,7 @@ module.exports = {
   createReviewValidator,
   getReviewsValidator,
   getReviewByIdValidator,
+  getMyProductReviewValidator,
   updateReviewValidator,
   deleteReviewValidator,
 };

@@ -153,6 +153,34 @@ const getReviewByIdService = async (reviewId, productId) => {
   return review;
 };
 
+const getUserProductReviewService = async ({ userId, productId }) => {
+  const [userExists, productExists] = await Promise.all([
+    UserModel.exists({ _id: userId }),
+    ProductModel.exists({ _id: productId }),
+  ]);
+
+  if (!userExists) {
+    throw new ApiError(
+      400,
+      "The specified user does not exist. Please provide a valid user ID.",
+    );
+  }
+
+  if (!productExists) {
+    throw new ApiError(
+      400,
+      "The specified product does not exist. Please provide a valid product ID.",
+    );
+  }
+
+  const review = await ReviewModel.findOne({
+    user: userId,
+    productId: productId,
+  });
+
+  return review;
+};
+
 const updateReviewService = async ({ reviewId, updateData, userId }) => {
   const review = await ReviewModel.findById(reviewId);
 
@@ -269,6 +297,7 @@ module.exports = {
   createReviewService,
   getReviewsService,
   getReviewByIdService,
+  getUserProductReviewService,
   updateReviewService,
   deleteReviewService,
   updateProductRatings,

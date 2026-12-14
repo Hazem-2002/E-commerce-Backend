@@ -8,6 +8,7 @@ const {
   createReview,
   getReviews,
   getReviewById,
+  getMyProductReview,
   updateReview,
   deleteReview,
 } = require("../controllers/review.controller");
@@ -16,6 +17,7 @@ const {
   createReviewValidator,
   getReviewsValidator,
   getReviewByIdValidator,
+  getMyProductReviewValidator,
   updateReviewValidator,
   deleteReviewValidator,
 } = require("../middlewares/validators/review.validator");
@@ -54,5 +56,9 @@ router
     validate,
     deleteReview,
   );
+
+router
+  .route("/:productId/reviews/me")
+  .get(authenticate, getMyProductReviewValidator, validate, getMyProductReview);
 
 module.exports = router;
