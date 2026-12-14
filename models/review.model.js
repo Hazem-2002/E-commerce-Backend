@@ -44,23 +44,57 @@ reviewSchema.statics.calculateRatings = async function (
   productId,
   session = null,
 ) {
+  const ratingsValues = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+
   const query = this.aggregate([
     {
       $match: {
-        productId: productId,
+        productId,
       },
     },
     {
       $group: {
-        _id: "$productId",
-        ratingsAverage: {
-          $avg: "$rating",
-        },
-        ratingsQuantity: {
-          $sum: 1,
-        },
+        _id: "$rating",
+        count: { $sum: 1 },
+        totalRating: { $sum: "$rating" },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        ratingsQuantity: { $sum: "$count" },
+        totalRating: { $sum: "$totalRating" },
         ratingsDistribution: {
-          $push: "$rating",
+          $push: {
+            k: { $toString: "$_id" },
+            v: "$count",
+          },
+        },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        ratingsQuantity: 1,
+
+        ratingsAverage: {
+          $round: [
+            {
+              $divide: ["$totalRating", "$ratingsQuantity"],
+            },
+            1,
+          ],
+        },
+
+        ratingsDistribution: {
+          $mergeObjects: [
+            Object.fromEntries(
+              ratingsValues.map((rating) => [rating.toString(), 0]),
+            ),
+            {
+              $arrayToObject: "$ratingsDistribution",
+            },
+          ],
         },
       },
     },
@@ -70,31 +104,17 @@ reviewSchema.statics.calculateRatings = async function (
     query.session(session);
   }
 
-  const result = await query;
+  const [ratings] = await query;
 
-  const ratings = result[0];
-
-  const ratingsDistribution = {
-    1: 0,
-    1.5: 0,
-    2: 0,
-    2.5: 0,
-    3: 0,
-    3.5: 0,
-    4: 0,
-    4.5: 0,
-    5: 0,
-  };
-
-  ratings?.ratingsDistribution.forEach((rating) => {
-    ratingsDistribution[rating] += 1;
-  });
-
-  return {
-    ratingsAverage: Math.round((ratings?.ratingsAverage || 0) * 10) / 10,
-    ratingsQuantity: ratings?.ratingsQuantity || 0,
-    ratingsDistribution,
-  };
+  return (
+    ratings ?? {
+      ratingsAverage: 0,
+      ratingsQuantity: 0,
+      ratingsDistribution: Object.fromEntries(
+        ratingsValues.map((rating) => [rating, 0]),
+      ),
+    }
+  );
 };
 
 const ReviewModel = mongoose.model("Review", reviewSchema);

@@ -254,7 +254,6 @@ const updateProductRatings = async (productId, session = null) => {
       },
     },
     {
-      new: true,
       runValidators: true,
     },
   );
