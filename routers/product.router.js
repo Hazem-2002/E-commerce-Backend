@@ -14,6 +14,7 @@ const {
   createProductValidators,
   getProductsValidators,
   getProductByIdValidators,
+  getRelatedProductsValidators,
   updateProductValidators,
   deleteProductValidators,
 } = require("../middlewares/validators/product.validator");
@@ -24,6 +25,7 @@ const {
   createProduct,
   getProducts,
   getProductById,
+  getRelatedProducts,
   updateProduct,
   deleteProduct,
   getProductPriceRange,
@@ -85,5 +87,9 @@ router
     validate,
     deleteProduct,
   );
+
+router
+  .route("/:productId/related")
+  .get(getRelatedProductsValidators, validate, getRelatedProducts);
 
 module.exports = router;

@@ -144,6 +144,70 @@ const getProductPriceRangeService = async (query) => {
   );
 };
 
+const getRelatedProductsService = async (productId, limit = 9) => {
+  const product = await ProductModel.findById(productId);
+
+  if (!product) {
+    throw new ApiError(
+      404,
+      "Product not found. Please provide a valid product ID.",
+    );
+  }
+
+  const relatedProducts = [];
+  const excludedIds = [product._id];
+
+  const addProducts = (products) => {
+    relatedProducts.push(...products);
+
+    excludedIds.push(...products.map((item) => item._id));
+  };
+
+  const findProducts = async (filter) => {
+    const remaining = limit - relatedProducts.length;
+
+    if (remaining <= 0) return;
+
+    const products = await ProductModel.find({
+      ...filter,
+      _id: { $nin: excludedIds },
+      // Add your in-stock condition here
+    })
+      .limit(remaining)
+      .populate([
+        { path: "category", select: "name" },
+        { path: "brand", select: "name" },
+        { path: "subcategories", select: "name" },
+      ]);
+
+    addProducts(products);
+  };
+
+  // 1. Same Subcategory + Same Brand
+  await findProducts({
+    subcategories: { $in: product.subcategories },
+    brand: product.brand,
+  });
+
+  // 2. Same Subcategory
+  await findProducts({
+    subcategories: { $in: product.subcategories },
+  });
+
+  // 3. Same Category + Same Brand
+  await findProducts({
+    category: product.category,
+    brand: product.brand,
+  });
+
+  // 4. Same Category
+  await findProducts({
+    category: product.category,
+  });
+
+  return relatedProducts;
+};
+
 const updateProductService = async (id, updatedData, files) => {
   const product = await ProductModel.findById(id);
 
@@ -531,6 +595,7 @@ module.exports = {
   getProductsService,
   getProductPriceRangeService,
   getProductByIdService,
+  getRelatedProductsService,
   updateProductService,
   deleteProductService,
   deleteProductImages,

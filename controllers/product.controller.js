@@ -7,6 +7,7 @@ const {
   getProductsService,
   getProductPriceRangeService,
   getProductByIdService,
+  getRelatedProductsService,
   updateProductService,
   deleteProductService,
 } = require("../services/product.service");
@@ -59,6 +60,24 @@ const getProductById = asyncWrapper(async (req, res, next) => {
   });
 });
 
+const getRelatedProducts = asyncWrapper(async (req, res, next) => {
+  const { productId } = req.params;
+  const { limit = 9 } = req.query;
+
+  const relatedProducts = await getRelatedProductsService(
+    productId,
+    parseInt(limit),
+  );
+
+  res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    message: "Related products fetched successfully",
+    data: {
+      relatedProducts,
+    },
+  });
+});
+
 const updateProduct = asyncWrapper(async (req, res, next) => {
   const { id } = req.params;
 
@@ -103,4 +122,5 @@ module.exports = {
   updateProduct,
   deleteProduct,
   getProductPriceRange,
+  getRelatedProducts,
 };

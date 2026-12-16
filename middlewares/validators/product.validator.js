@@ -66,6 +66,8 @@ const updateProductValidators = [
 
 const getProductsValidators = [limitFieldsRule("fields", "Product fields")];
 
+const getRelatedProductsValidators = [mongoIdRule("productId", "Product ID")];
+
 const getProductByIdValidators = [mongoIdRule("id", "Product ID")];
 
 const deleteProductValidators = [mongoIdRule("id", "Product ID")];
@@ -74,6 +76,7 @@ module.exports = {
   createProductValidators,
   getProductsValidators,
   getProductByIdValidators,
+  getRelatedProductsValidators,
   updateProductValidators,
   deleteProductValidators,
 };
